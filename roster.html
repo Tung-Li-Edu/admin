@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>東立小老師班表</title>
+<!-- v1202-1：從 Claude 網頁搬到 GitHub；報名資料存在 Google 試算表（Apps Script） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap">
+<style>
+:root{
+  --bg:#f5f6f2; --surface:#ffffff; --ink:#1d2621; --muted:#5f6b64; --line:#dbe0d9;
+  --board:#2f5d4a; --board-ink:#ffffff; --open:#fbf3dc; --open-ink:#7a5a12;
+  --mine:#e3efe8; --taken:#eef1ee; --warn:#b3261e; --sat:#3d6b8c; --sun:#a0522d;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#121815; --surface:#1a221e; --ink:#e7ece8; --muted:#9aa79f; --line:#2c3832;
+  --board:#5f9a7f; --board-ink:#0f1512; --open:#3a3120; --open-ink:#f0d48a;
+  --mine:#21382d; --taken:#212b26; --warn:#ff8a80; --sat:#8cb8d8; --sun:#e0a07a; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:24px 48px;-webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.months{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.mtab{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;min-height:38px;display:flex;gap:6px;align-items:center}
+.mtab[aria-selected="true"]{background:var(--board);color:var(--board-ink);border-color:var(--board);font-weight:700}
+.mtab .badge{font-size:.75rem;font-weight:500;opacity:.8}
+.mtab:focus-visible{outline:3px solid var(--sat);outline-offset:2px}
+h1{font-family:var(--f-display);font-size:1.7rem;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.92rem}
+.closed-note{background:var(--taken);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:500}
+.admin-note{background:var(--open);color:var(--open-ink);border-radius:10px;padding:8px 14px;font-size:.9rem;font-weight:500}
+.me{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.me-label{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 16px;cursor:pointer;min-height:38px}
+.chip[aria-pressed="true"]{background:var(--board);color:var(--board-ink);border-color:var(--board);font-weight:700}
+.chip:focus-visible,.slot:focus-visible,.btn:focus-visible{outline:3px solid var(--sat);outline-offset:2px}
+.status{font-size:.9rem;color:var(--muted);min-height:1.4em}
+.status.err{color:var(--warn);font-weight:500}
+.week{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.week{grid-template-columns:1fr}}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.day-h{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-bottom:1px solid var(--line)}
+.day-h b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.tag{font-size:.8rem;font-weight:700;letter-spacing:.06em}
+.tag.sat{color:var(--sat)} .tag.sun{color:var(--sun)}
+.slots{display:flex;flex-direction:column}
+.day.gap{display:flex;align-items:center;justify-content:center;padding:16px;color:var(--muted);font-size:.9rem;border-style:dashed;background:transparent}
+@media (max-width:620px){.day.gap{display:none}}
+.slot{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:5.2rem 1fr auto;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;min-height:56px;-webkit-tap-highlight-color:transparent}
+.slots>div:first-child .slot{border-top:0}
+.slot .floor{font-weight:700}
+.slot .time{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.slot .who{font-weight:700;font-size:1.02rem;text-align:right;white-space:nowrap}
+.slot.open{background:var(--open)} .slot.open .who{color:var(--open-ink);font-weight:500;font-size:.9rem}
+.slot.taken{background:var(--taken)}
+.slot.mine{background:var(--mine)} .slot.mine .who::after{content:" ✓";color:var(--board)}
+.slot[aria-disabled="true"]{cursor:default}
+.ro .slot.open{background:var(--surface)} .ro .slot.open .who{color:var(--muted)}
+.confirm{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:0 14px 12px}
+.btn{font:inherit;border-radius:8px;padding:6px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.danger{background:var(--warn);color:var(--surface);border-color:var(--warn)}
+h2{font-size:1.05rem;margin:8px 0 0}
+.tally-box{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:center;border-top:1px solid var(--line)}
+th{font-size:.85rem;color:var(--muted);font-weight:500;border-top:0}
+td:first-child,th:first-child{text-align:left;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="months" id="months" role="tablist" aria-label="選擇月份"></nav>
+
+  <header>
+    <h1 id="title">東立小老師班表</h1>
+    <p class="sub" id="sub"></p>
+  </header>
+
+  <div class="admin-note" id="admin-note" hidden>管理模式：可以移除任何人的班。</div>
+  <div class="closed-note" id="closed-note" hidden>這個月的班表已關閉填寫，只能查看。</div>
+
+  <section class="me" aria-labelledby="me-label" id="me-box">
+    <div class="me-label" id="me-label">我是：</div>
+    <div class="chips" id="chips" role="group" aria-labelledby="me-label"></div>
+    <div class="status" id="status" role="status" aria-live="polite">正在載入班表…</div>
+  </section>
+
+  <section id="weeks" style="display:flex;flex-direction:column;gap:12px" aria-label="班表"></section>
+
+  <section>
+    <h2>報名統計</h2>
+    <div class="tally-box"><table id="tally"><thead><tr><th>小老師</th><th>週六</th><th>週日</th><th>合計</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+
+<script>
+// ===== 設定 =====
+// Apps Script 部署網址（「東立小老師班表資料」試算表 → 擴充功能 → Apps Script → 部署）
+const API="";
+const NAMES=["妤璇","友智","鮪魚","夫","序宸","羽辰"];
+const SAT=[["2FA","2F 班 A","08:40–19:00"],["2FB","2F 班 B","10:30–22:00"],["3F","3F","13:00–22:00"]];
+const SUN=[["2FA","2F 班 A","08:40–17:00"],["2FB","2F 班 B","08:40–17:00"],["3F","3F","08:40–17:00"]];
+// 每個月一組。最後一個沒關閉的月份是主畫面。11 月沿用原本的 "slots" 資料欄。
+const MONTHS=[
+  {id:"m11",tab:"11月",name:"十一月",col:"slots",closed:true,
+   weeks:[[null,"11/1"],["11/7","11/8"],["11/14","11/15"],["11/21","11/22"],["11/28","11/29"]],gap:"10/31（六）排在十月班表"},
+  {id:"m12",tab:"12月",name:"十二月",col:"slots_202612",closed:false,
+   weeks:[["12/5","12/6"],["12/12","12/13"],["12/19","12/20"],["12/26","12/27"]]},
+];
+// ===== 以下不用改 =====
+const OPEN_DEFAULT=[...MONTHS].reverse().find(m=>!m.closed)||MONTHS[MONTHS.length-1];
+let cur=OPEN_DEFAULT;
+{const h=location.hash.slice(1); const m=MONTHS.find(x=>x.id===h); if(m) cur=m;}
+const ADMIN=new URLSearchParams(location.search).get("admin")||"";
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let me=store.get("roster-me"); if(!NAMES.includes(me)) me=null;
+let token=store.get("roster-token");
+if(!token||token.length<8){token=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("");store.set("roster-token",token)}
+
+const key=(d,s)=>d.replace("/","")+"_"+s;
+const pre=day=>day.replace("/","")+"_";
+let all={}, loaded=false, pending=null, busy=false;
+
+const $=s=>document.querySelector(s);
+function setStatus(t,err){const el=$("#status");el.textContent=t;el.classList.toggle("err",!!err)}
+const S=()=>all[cur.col]||{};
+const who=id=>(S()[id]||{}).name||"";
+
+function renderTabs(){
+  const box=$("#months"); box.textContent="";
+  MONTHS.forEach(m=>{const b=document.createElement("button");b.type="button";b.className="mtab";b.setAttribute("role","tab");
+    b.setAttribute("aria-selected",String(m===cur));
+    const t=document.createElement("span");t.textContent=m.tab;b.appendChild(t);
+    const g=document.createElement("span");g.className="badge";g.textContent=m.closed?"已關閉":"填寫中";b.appendChild(g);
+    b.onclick=()=>{cur=m;pending=null;try{history.replaceState(null,"",location.pathname+location.search+(m===OPEN_DEFAULT?"":"#"+m.id))}catch(e){}renderAll();greet()};
+    box.appendChild(b)});
+}
+function renderChips(){
+  const box=$("#chips"); box.textContent="";
+  NAMES.forEach(n=>{const b=document.createElement("button");b.className="chip";b.type="button";
+    b.textContent=n;b.setAttribute("aria-pressed",String(me===n));
+    b.onclick=()=>{me=n;pending=null;store.set("roster-me",n);renderAll();greet()};
+    box.appendChild(b)});
+}
+function isMine(id){const s=S()[id]; if(!s) return false; return s.mine || (s.legacy && !!me && s.name===me)}
+function mySlotOn(day){return Object.keys(S()).find(k=>k.startsWith(pre(day))&&S()[k].name===me&&isMine(k))}
+function dayTaken(day,name){return Object.entries(S()).some(([k,v])=>v.name===name&&k.startsWith(pre(day)))}
+
+function slotEl(day,def){
+  const [code,floor,time]=def, id=key(day,code), w=who(id), mine=isMine(id);
+  const wrap=document.createElement("div");
+  const b=document.createElement("button"); b.type="button"; b.className="slot";
+  b.classList.add(!w?"open":mine?"mine":"taken");
+  b.innerHTML=`<span class="floor"></span><span class="time"></span><span class="who"></span>`;
+  b.children[0].textContent=floor; b.children[1].textContent=time;
+  b.children[2].textContent=w||(cur.closed?"空缺":"空缺・點我上班");
+  if(cur.closed||!loaded||(w&&!mine&&!ADMIN)) b.setAttribute("aria-disabled","true");
+  b.onclick=()=>onSlot(day,id,w,mine);
+  wrap.appendChild(b);
+  if(pending===id&&!cur.closed){
+    const c=document.createElement("div"); c.className="confirm"; c.style.background=getComputedStyle(b).backgroundColor;
+    const msg=document.createElement("span"); msg.textContent=mine?"取消這個班？":`把 ${w} 從這班移除？`;
+    const yes=document.createElement("button"); yes.className="btn danger"; yes.type="button"; yes.textContent=mine?"取消報名":"移除";
+    const no=document.createElement("button"); no.className="btn"; no.type="button"; no.textContent="不用了";
+    yes.onclick=()=>release(id,w,mine); no.onclick=()=>{pending=null;renderAll()};
+    c.append(msg,no,yes); wrap.appendChild(c);
+  }
+  return wrap;
+}
+function dayEl(day,isSat){
+  const d=document.createElement("article"); d.className="day";
+  const h=document.createElement("div"); h.className="day-h";
+  const t=document.createElement("b"); t.textContent=day;
+  const g=document.createElement("span"); g.className="tag "+(isSat?"sat":"sun"); g.textContent=isSat?"週六":"週日";
+  h.append(t,g);
+  const s=document.createElement("div"); s.className="slots";
+  (isSat?SAT:SUN).forEach(def=>s.appendChild(slotEl(day,def)));
+  d.append(h,s); return d;
+}
+function gapEl(t){const d=document.createElement("div");d.className="day gap";d.textContent=t||"";return d}
+function renderAll(){
+  renderTabs();
+  $("#title").textContent=`東立${cur.name}小老師班表`;
+  document.title=`東立${cur.name}小老師班表`;
+  $("#sub").textContent=cur.closed?"點上方的月份可以切換。":"先點選自己的名字，再點黃色的空班上班；只有自己報的班可以取消；同一天想換班，直接點另一個空班就會自動換過去。每人同一天只能排一班。";
+  $("#closed-note").hidden=!cur.closed;
+  $("#admin-note").hidden=!ADMIN||cur.closed;
+  $("#me-box").hidden=cur.closed;
+  renderChips();
+  const box=$("#weeks"); box.textContent=""; box.classList.toggle("ro",cur.closed);
+  cur.weeks.forEach(([sa,su])=>{const w=document.createElement("div");w.className="week";
+    w.append(sa?dayEl(sa,true):gapEl(cur.gap),su?dayEl(su,false):gapEl(cur.gap));box.appendChild(w)});
+  const tb=$("#tally tbody"); tb.textContent="";
+  NAMES.forEach(n=>{let a=0,b=0;cur.weeks.forEach(([sa,su])=>{if(sa)SAT.forEach(([c])=>{if(who(key(sa,c))===n)a++});if(su)SUN.forEach(([c])=>{if(who(key(su,c))===n)b++})});
+    const tr=document.createElement("tr");[n,a,b,a+b].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+}
+function greet(){
+  if(cur.closed||!loaded) return;
+  setStatus(me?`你好，${me}！點黃色的空班就能報名。`:"請先點選自己的名字。");
+}
+
+// ===== 跟 Apps Script 溝通 =====
+async function load(){
+  const r=await fetch(API+"?action=list&token="+encodeURIComponent(token),{cache:"no-store"});
+  const j=await r.json(); if(!j.ok) throw new Error(j.error||"load");
+  return j.data||{};
+}
+async function post(body){
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,token})});
+  return r.json();
+}
+async function refresh(quiet){
+  if(busy) return;
+  try{ all=await load(); const first=!loaded; loaded=true; if(!busy){renderAll(); if(first) greet()} }
+  catch(e){ if(!quiet||!loaded) setStatus("班表連線失敗，請檢查網路後重新整理頁面。",true) }
+}
+
+async function onSlot(day,id,w,mine){
+  if(busy||cur.closed) return;
+  if(!loaded){setStatus("班表還在載入，請稍等。",true);return}
+  if(w){ if(mine||ADMIN){pending=pending===id?null:id;renderAll()} else setStatus(`這班已經由 ${w} 報名了，只有本人可以取消。`,true); return }
+  if(!me){setStatus("請先點選上面自己的名字。",true);return}
+  const moveFrom=mySlotOn(day);
+  if(!moveFrom&&dayTaken(day,me)){setStatus(`${me} 在 ${day} 已經有一個班了，同一天只能排一班。`,true);return}
+  busy=true; setStatus(moveFrom?"換班中…":"報名中…");
+  try{
+    const j=await post({action:"take",col:cur.col,id,name:me,moveFrom:moveFrom||""});
+    if(j.data) all=j.data;
+    if(j.ok) setStatus(moveFrom?`換班成功：${me} 改上 ${day} 這一班。`:`報名成功：${me}，${day}。`);
+    else if(j.error==="taken") setStatus(`慢了一步，這班剛被 ${j.who} 報名了。`,true);
+    else if(j.error==="same_day") setStatus(`${me} 在 ${day} 已經有一個班了，同一天只能排一班。`,true);
+    else if(j.error==="busy") setStatus("有人正在報名，請稍等幾秒再試。",true);
+    else setStatus("報名沒有成功，請再試一次。",true);
+  }catch(e){setStatus("報名沒有成功，請檢查網路再試一次。",true)}
+  finally{busy=false;renderAll()}
+}
+async function release(id,w,mine){
+  if(busy||cur.closed) return; busy=true; pending=null; setStatus("處理中…");
+  try{
+    const j=await post({action:"release",col:cur.col,id,name:me||"",admin:mine?"":ADMIN});
+    if(j.data) all=j.data;
+    if(j.ok) setStatus(mine?"已取消報名。":`已移除 ${w}。`);
+    else if(j.error==="not_yours") setStatus("只有本人可以取消這個班。",true);
+    else setStatus("取消沒有成功，請再試一次。",true);
+  }catch(e){setStatus("取消沒有成功，請檢查網路再試一次。",true)}
+  finally{busy=false;renderAll()}
+}
+
+renderAll();
+if(!API){setStatus("班表尚未連上資料庫（還沒設定 Apps Script 網址）。",true)}
+else{
+  refresh(false);
+  setInterval(()=>{if(!document.hidden)refresh(true)},20000);   // 每 20 秒自動更新別人的報名
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh(true)});
+}
+</script>
+</body>
+</html>
