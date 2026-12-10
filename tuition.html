@@ -7,6 +7,8 @@
 <title>東立 115-2 學費單產生器</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;700;900&family=Tinos:wght@400;700&display=swap">
 <style>
+  /* v1210-1：手機／Mac 沒有標楷體，內建楷書字型（cwTeX 楷書，SIL OFL） */
+  @font-face{font-family:"TLKai";src:url("fonts/cwTeXKai.woff2") format("woff2");font-display:swap}
   :root{--ink:#1d2433;--muted:#6b7280;--line:#e5e7eb;--bg:#f6f4ef;--card:#fff;--brand:#1f4e79;--soft:#e8eff7;--accent:#c2410c}
   *{box-sizing:border-box}
   body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
@@ -338,7 +340,7 @@ function update(){
 
 /* ===== 畫學費單（仿原本表格格式） ===== */
 const W=1600,M=22;
-const KAI='"DFKai-SB","BiauKai","標楷體","Kaiti TC","STKaiti","Noto Serif TC",serif';
+const KAI='"DFKai-SB","BiauKai","標楷體","TLKai","Kaiti TC","STKaiti","Noto Serif TC",serif';
 const TIMES='"Times New Roman","Tinos","Times",serif';
 const BOLD='"Noto Serif TC","PMingLiU","新細明體",serif';
 const COLS=[90,240,240,260,200,200]; // 項次 月份 課程 時間 堂數 費用；其餘給備註
@@ -464,7 +466,7 @@ $("reset").onclick=()=>{
 ["old","early","showNotes","showDeadline"].forEach(id=>$(id).addEventListener("change",update));
 
 initSelect();renderChips();renderItems();update();
-if(document.fonts){Promise.all([document.fonts.load(`700 30px "Noto Serif TC"`),document.fonts.load(`900 30px "Noto Serif TC"`),document.fonts.load(`26px "Noto Serif TC"`),document.fonts.load(`26px "Tinos"`),document.fonts.load(`700 26px "Tinos"`)]).catch(()=>{}).then(()=>setTimeout(draw,50));}
+if(document.fonts){Promise.all([document.fonts.load(`700 30px "Noto Serif TC"`),document.fonts.load(`900 30px "Noto Serif TC"`),document.fonts.load(`26px "Noto Serif TC"`),document.fonts.load(`26px "TLKai"`),document.fonts.load(`26px "Tinos"`),document.fonts.load(`700 26px "Tinos"`)]).catch(()=>{}).then(()=>setTimeout(draw,50));}
 if(window.claude&&claude.use){claude.use("downloads").then(d=>{downloads=d;}).catch(()=>{});}
 </script>
 </body>
