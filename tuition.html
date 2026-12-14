@@ -326,7 +326,7 @@ function update(){
   const r=calc();
   $("dlTxt").textContent=deadline();$("dlTxt2").textContent=deadline();
   $("multi").disabled=!r.early;
-  $("multi").placeholder=!r.early?"不適用":(r.am.v!=null?`自動 ${r.am.v}`:(r.n>=2?"請輸入":"0"));
+  $("multi").placeholder=!r.early?"不適用":(r.am.v!=null?`自動 ${r.am.v}（填 0 = 不折）`:(r.n>=2?"請輸入":"0"));
   $("oldAmt").placeholder=`自動 ${r.autoOld}`;
   $("multiHint").textContent=r.hint;
   $("multiWarn").innerHTML=r.missing?'<div class="warn">⚠ 尚未輸入多科折扣，目前以 0 計算。</div>':"";
@@ -358,7 +358,7 @@ function draw(){
   const itemRows=Math.max(6,rows.length);
   const summary=[];
   if(r.old) summary.push(["舊生折扣","$"+fmt(r.old)]);
-  if(r.multi||r.n>=2) summary.push(["多科折扣","$"+fmt(r.multi)]);
+  if(r.multi) summary.push(["多科折扣","$"+fmt(r.multi)]);
   if(r.adj) summary.push([$("adjNote").value.trim()||"其他調整",(r.adj<0?"−$":"+$")+fmt(Math.abs(r.adj))]);
   summary.push(["總計","$"+fmt(r.total)]);
   // 下方空白區文字
